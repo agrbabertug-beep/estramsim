@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Estram Vatman Paneli - V4 (Çift Sesli)</title>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
+        #video-cerceve { width: 750px; margin: 0 auto; border: 5px solid #444; background: #000; }
+        video { width: 100%; display: block; }
+        .gosterge { background: #222; width: 750px; margin: 10px auto; padding: 15px 0; font-size: 22px; border-bottom: 4px solid #00ff00; }
+        .alt-menu { display: flex; width: 750px; margin: 0 auto; background: #333; padding: 20px; align-items: center; justify-content: space-around; }
+        .vitesler { display: flex; flex-direction: column; gap: 8px; }
+        .canlar { display: flex; flex-direction: column; gap: 10px; }
+        button { padding: 12px; font-size: 15px; cursor: pointer; font-weight: bold; width: 160px; border-radius: 5px; border: none; }
+        .v-gaz { background: #555; color: white; }
+        .v-fren { background: #cc0000; color: white; }
+        .can-tek { background: #3498db; color: white; }
+        .can-cift { background: #f39c12; color: white; }
+        .durak-bilgi { padding: 20px; border-left: 5px solid #00ff00; background: #2a2a2a; text-align: left; min-width: 200px; }
+        #start-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 100; display: flex; justify-content: center; align-items: center; }
+        #start-btn { padding: 30px 60px; font-size: 30px; background: #00ff00; cursor: pointer; font-weight: bold; border-radius: 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="start-overlay">
+        <button id="start-btn" onclick="sistemiBaslat()">SİSTEMİ BAŞLAT (VATMAN GİRİŞİ)</button>
+    </div>
+
+    <div id="video-cerceve">
+        <video id="estramVideo" muted playsinline loop>
+            <source src="tramvay.mp4" type="video/mp4">
+        </video>
+    </div>
+
+    <audio id="motorSes" src="motor.mp3" loop></audio>
+    <audio id="canSes1" src="can.mp3"></audio>
+    <audio id="canSes2" src="can2.mp3"></audio>
+
+    <div class="gosterge">
+        HIZ: <span id="hiz-txt" style="color:#0f0">0</span> KM/H | 
+        MESAFE: <span id="yol-txt" style="color:#0f0">0</span> M
+    </div>
+
+    <div class="alt-menu">
+        <div class="vitesler">
+            <button class="v-gaz" onclick="setHiz(70, 'V4')" style="background:#ffcc00; color:black;">V4 (70 km/h)</button>
+            <button class="v-gaz" onclick="setHiz(50, 'V3')">V3 (50 km/h)</button>
+            <button class="v-gaz" onclick="setHiz(20, 'V2')">V2 (20 km/h)</button>
+            <button class="v-gaz" onclick="setHiz(10, 'V1')">V1 (10 km/h)</button>
+            <button class="v-fren" onclick="setHiz(0, 'FREN')">FREN</button>
+        </div>
+
+        <div class="canlar">
+            <button class="can-tek" onclick="calSes(1)">🔔 TEK ÇAN (ÇAT)</button>
+            <button class="can-cift" onclick="calSes(2)">🔔 ÇİFT ÇAN (ÇAT-ÇAT)</button>
+        </div>
+
+        <div class="durak-bilgi">
+            <span id="durak-adi" style="color:#0f0; font-size:24px; font-weight:bold;">BEKLEYİNİZ...</span><br>
+            <span id="vites-durum" style="color:#aaa;">VİTES: N</span>
+        </div>
+    </div>
+
+    <script>
+        var vid = document.getElementById("estramVideo");
+        var motor = document.getElementById("motorSes");
+        var can1 = document.getElementById("canSes1");
+        var can2 = document.getElementById("canSes2");
+        var hTxt = document.getElementById("hiz-txt");
+        var yTxt = document.getElementById("yol-txt");
+        var dAd = document.getElementById("durak-adi");
+        var vDrm = document.getElementById("vites-durum");
+
+        var hiz = 0; var hedefHiz = 0; var yol = 0;
+        var sistemAktif = false;
+
+        function sistemiBaslat() {
+            document.getElementById("start-overlay").style.display = "none";
+            sistemAktif = true;
+            dAd.innerText = "YOLDA...";
+        }
+
+        function setHiz(h, v) {
+            if(!sistemAktif) return;
+            hedefHiz = h;
+            vDrm.innerText = "VİTES: " + v;
+            vDrm.style.color = "#0f0";
+        }
+
+        function calSes(tip) {
+            if(!sistemAktif) return;
+            if(tip === 1) {
+                can1.currentTime = 0;
+                can1.play();
+            } else {
+                can2.currentTime = 0;
+                can2.play();
+            }
+        }
+
+        setInterval(function() {
+            if(!sistemAktif) return;
+
+            if(hiz < hedefHiz) hiz += 0.8;
+            if(hiz > hedefHiz) hiz -= 1.8; 
+            if(hiz < 0) hiz = 0;
+
+            hTxt.innerText = Math.floor(hiz);
+
+            if(hiz > 0.5) {
+                vid.play();
+                vid.playbackRate = Math.min(hiz / 35, 3.5);
+                yol += (hiz / 30);
+                yTxt.innerText = Math.floor(yol);
+                motor.play();
+                motor.volume = Math.min(hiz / 70, 1.0); 
+            } else {
+                vid.pause();
+                motor.pause();
+                hiz = 0;
+            }
+
+            var m = Math.floor(yol);
+            if (m >= 30 && m < 200) dAd.innerText = "BELEDİYE";
+            else if (m >= 2260 && m < 2400) dAd.innerText = "ES-ES";
+            else if (m >= 4960 && m < 5100) dAd.innerText = "İSMET İNÖNÜ";
+            else dAd.innerText = "YOLDA...";
+        }, 100);
+    </script>
+</body>
+</html>
